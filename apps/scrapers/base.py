@@ -15,6 +15,8 @@ from django.core.cache import cache
 log = logging.getLogger("scrapers")
 
 CACHE_TTL = 24 * 3600  # результат по связке источник + ИНН хранится 24 часа
+CONNECT_TIMEOUT = 5  # секунд на установку соединения
+CONNECT_RETRIES = 2  # повторов при сбое соединения
 MIN_INTERVAL = 1.0  # не чаще одного запроса в секунду на домен
 
 _last_request = {}
@@ -119,12 +121,23 @@ class BaseSource:
         timeout = kwargs.pop("timeout", settings.SOURCE_TIMEOUT)
         retries = kwargs.pop("retries", 0)  # повтор при таймауте или обрыве соединения
         retry_timeout = kwargs.pop("retry_timeout", True)  # False: перегруженный источник повторно не ждём
-        for attempt in range(retries + 1):
+        if isinstance(timeout, (int, float)):
+            timeout = (min(CONNECT_TIMEOUT, timeout), timeout)  # соединение устанавливается быстро или никогда
+        attempt = connect_failures = 0
+        while True:
             try:
                 response = requester(method, url, headers=headers, timeout=timeout, **kwargs)
                 break
             except (requests.Timeout, requests.ConnectionError) as exc:
-                if attempt == retries or (isinstance(exc, requests.Timeout) and not retry_timeout):
+                # Сбой установки соединения дёшев (≤ CONNECT_TIMEOUT) и часто разовый: повторяем всегда.
+                # Таймаут ожидания ответа — по настройке вызывающего.
+                connect_failed = isinstance(exc, (requests.ConnectTimeout, requests.ConnectionError)) \
+                    and not isinstance(exc, requests.ReadTimeout)
+                if connect_failed and connect_failures < CONNECT_RETRIES:
+                    connect_failures += 1
+                elif attempt < retries and not (isinstance(exc, requests.Timeout) and not retry_timeout):
+                    attempt += 1
+                else:
                     raise
                 throttle(domain or self.domain)
         response.raise_for_status()

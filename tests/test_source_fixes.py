@@ -70,7 +70,7 @@ def test_http_gives_up_after_retries(monkeypatch):
     monkeypatch.setattr(requests, "request", request)
     with pytest.raises(requests.ConnectionError):
         SlowSource([]).http("GET", "https://example.test", retries=1)
-    assert request.call_count == 2
+    assert request.call_count == 1 + scrapers_base.CONNECT_RETRIES + 1  # сбои соединения повторяются дополнительно
 
 
 def test_http_without_retries_fails_immediately(monkeypatch):
@@ -121,3 +121,21 @@ def test_connection_error_is_still_retried_when_timeout_retry_disabled(monkeypat
     request = Mock(side_effect=[requests.ConnectionError(), ok])
     monkeypatch.setattr(requests, "request", request)
     assert SlowSource([]).http("GET", "https://example.test", retries=1, retry_timeout=False) is ok
+
+
+def test_connect_timeout_is_retried_without_retries_setting(monkeypatch):
+    monkeypatch.setattr(scrapers_base, "throttle", lambda domain: None)
+    ok = Mock(raise_for_status=lambda: None)
+    request = Mock(side_effect=[requests.ConnectTimeout(), requests.ConnectTimeout(), ok])
+    monkeypatch.setattr(requests, "request", request)
+    assert SlowSource([]).http("GET", "https://example.test") is ok
+    assert request.call_args.kwargs["timeout"] == (scrapers_base.CONNECT_TIMEOUT, 15)
+
+
+def test_read_timeout_is_not_treated_as_connect_failure(monkeypatch):
+    monkeypatch.setattr(scrapers_base, "throttle", lambda domain: None)
+    request = Mock(side_effect=requests.ReadTimeout())
+    monkeypatch.setattr(requests, "request", request)
+    with pytest.raises(requests.ReadTimeout):
+        SlowSource([]).http("GET", "https://example.test")
+    assert request.call_count == 1
