@@ -160,7 +160,7 @@ def test_user_agent_and_timeout_sent(settings, monkeypatch):
     calls = fake_requests(monkeypatch, {"captchaRequired": True})
     EgrulSource().fetch(CLEAN_INN)
     kwargs = calls[0][2]
-    assert kwargs["timeout"] == 15 and "ValdexCheck" in kwargs["headers"]["User-Agent"]
+    assert kwargs["timeout"] == (5, 15) and "ValdexCheck" in kwargs["headers"]["User-Agent"]
 
 
 # --- ЕГРЮЛ: api -----------------------------------------------------------
