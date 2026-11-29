@@ -2,10 +2,10 @@
 {% load static ui %}
 {% block title %}{{ contractor.short_name|default:contractor.inn }}{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<div class="page-header">
   <div>
     <h1 class="h3 mb-1">{{ contractor.short_name|default:contractor.full_name|default:"Контрагент без названия" }}</h1>
-    <div class="text-muted">ИНН {{ contractor.inn }}{% if contractor.ogrn %} · ОГРН {{ contractor.ogrn }}{% endif %}</div>
+    <div class="text-muted"><a class="small" href="{% url 'dashboard' %}">← Главная</a> · ИНН {{ contractor.inn }}{% if contractor.ogrn %} · ОГРН {{ contractor.ogrn }}{% endif %}</div>
     <div class="mt-2 d-flex flex-wrap gap-2 align-items-center">
       {% if latest %}{{ latest.status|status_badge }}{% endif %}
       {{ contractor.status|contractor_badge }}
@@ -26,11 +26,11 @@
 </div>
 {% if latest.is_demo %}<div class="alert alert-info">Демонстрационные данные. Результат не является проверкой реальной организации.</div>{% endif %}
 
-<ul class="nav nav-tabs mb-3" role="tablist">
-  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button" role="tab">Обзор</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-egrul" type="button" role="tab">ЕГРЮЛ</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-risks" type="button" role="tab">Риски</button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">Документы</button></li>
+<ul class="nav nav-tabs mb-4" role="tablist" aria-label="Разделы карточки контрагента">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-overview" aria-controls="tab-overview" aria-selected="true" type="button" role="tab">Обзор</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-egrul" aria-controls="tab-egrul" aria-selected="false" type="button" role="tab">ЕГРЮЛ</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-risks" aria-controls="tab-risks" aria-selected="false" type="button" role="tab">Риски</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" aria-controls="tab-docs" aria-selected="false" type="button" role="tab">Документы</button></li>
 </ul>
 
 <div class="tab-content">
@@ -46,10 +46,22 @@
     {% endif %}
     {% if latest %}
       <div class="card mb-3"><div class="card-body">
-        <div class="d-flex flex-wrap gap-4 align-items-center">
-          <div><div class="text-muted small">Индекс риска системы</div><div class="display-6">{{ latest.score }}<span class="fs-6 text-muted"> / 100</span></div></div>
-          <div><div class="text-muted small">Статус</div>{{ latest.status|status_badge }}</div>
-          <div><div class="text-muted small">Проверка от</div>{{ latest.started_at|date:"d.m.Y H:i" }}</div>
+        <div class="risk-summary risk-{{ latest.status }}">
+          <div>
+            <div class="label text-muted small">Индекс риска системы</div>
+            <div class="risk-score">{{ latest.score }}<small> / 100</small></div>
+          </div>
+          <div>
+            <div class="risk-meter-wrap" role="img" aria-label="Индекс риска {{ latest.score }} из 100">
+              <div class="risk-meter"></div>
+              <div class="risk-meter-fill" style="width: {{ latest.score }}%"></div>
+            </div>
+            <div class="risk-scale"><span>0</span><span>30 — рискованный</span><span>70 — опасный</span><span>100</span></div>
+            <div class="meta-row mt-3">
+              <div><div class="label">Статус</div>{{ latest.status|status_badge }}</div>
+              <div><div class="label">Проверка от</div>{{ latest.started_at|date:"d.m.Y H:i" }}</div>
+            </div>
+          </div>
         </div>
         {% if latest.is_partial %}
           <div class="alert alert-secondary mt-3 mb-0">
