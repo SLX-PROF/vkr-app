@@ -92,6 +92,7 @@ def test_ofdata_request_uses_30s_timeout_and_one_retry(settings, monkeypatch):
     source.request_data("company", INN, time.monotonic() + 50)
     assert http.call_args.kwargs["timeout"] == ofdata.OFDATA_TIMEOUT == 30
     assert http.call_args.kwargs["retries"] == 1
+    assert http.call_args.kwargs["retry_timeout"] is False
 
 
 def test_timeout_message_is_user_friendly(monkeypatch):
@@ -103,3 +104,20 @@ def test_timeout_message_is_user_friendly(monkeypatch):
 
 def test_kad_reads_one_page_only():
     assert KadSource.max_pages == 1
+
+
+def test_timeout_is_not_retried_when_disabled(monkeypatch):
+    monkeypatch.setattr(scrapers_base, "throttle", lambda domain: None)
+    request = Mock(side_effect=requests.Timeout())
+    monkeypatch.setattr(requests, "request", request)
+    with pytest.raises(requests.Timeout):
+        SlowSource([]).http("GET", "https://example.test", retries=1, retry_timeout=False)
+    assert request.call_count == 1
+
+
+def test_connection_error_is_still_retried_when_timeout_retry_disabled(monkeypatch):
+    monkeypatch.setattr(scrapers_base, "throttle", lambda domain: None)
+    ok = Mock(raise_for_status=lambda: None)
+    request = Mock(side_effect=[requests.ConnectionError(), ok])
+    monkeypatch.setattr(requests, "request", request)
+    assert SlowSource([]).http("GET", "https://example.test", retries=1, retry_timeout=False) is ok

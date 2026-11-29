@@ -63,6 +63,12 @@ class CheckSession(models.Model):
     is_partial = models.BooleanField("Частичная проверка", default=False)
     scoring_config = models.JSONField("Параметры оценки", default=dict, blank=True)
     is_demo = models.BooleanField("Демонстрационные данные", default=False)
+    is_complete = models.BooleanField("Все источники опрошены", default=True)
+
+    @property
+    def in_progress(self):
+        """Медленные источники ещё опрашиваются (зависшие дольше двух минут считаются завершёнными)."""
+        return not self.is_complete and (timezone.now() - self.started_at).total_seconds() < 120
 
     class Meta:
         verbose_name = "сеанс проверки"

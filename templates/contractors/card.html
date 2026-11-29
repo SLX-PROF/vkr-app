@@ -63,7 +63,11 @@
             </div>
           </div>
         </div>
-        {% if latest.is_partial %}
+        {% if in_progress %}
+          <div class="alert alert-info mt-3 mb-0" role="status">
+            <strong>Предварительный результат.</strong> Идёт опрос медленных источников ({{ pending_sources|join:", " }}); страница обновится сама. Балл и статус могут измениться.
+          </div>
+        {% elif latest.is_partial %}
           <div class="alert alert-secondary mt-3 mb-0">
             <strong>Частичная проверка.</strong>
             {% for name in missing_sources %}Неполные или недоступные сведения: {{ name }}. {% endfor %}
@@ -84,9 +88,12 @@
           <thead><tr><th>Источник</th><th>Результат получения сведений</th></tr></thead>
           <tbody>{% for source in source_statuses %}<tr>
             <td><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.name }}</a>{% if source.mode == 'mock' %} (демо){% endif %}</td>
-            <td>{{ source.status }}{% if source.partial %} · получены не все показатели{% endif %}{% if source.error %}<div class="small text-muted">{{ source.error }}</div>{% endif %}{% if source.notes %}<ul class="small text-muted mb-0 ps-3">{% for note in source.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}</td>
-          </tr>{% endfor %}</tbody>
+            <td>{{ source.status }}{% if source.partial %} · получены не все показатели{% endif %}{% if source.error %}<div class="small text-muted">{{ source.error }}</div>{% endif %}{% if source.notes %}<ul class="small text-muted mb-0 ps-3">{% for note in source.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}{% if source.help and source.status != 'Успех' or source.help and source.partial %}<div class="small mt-1"><em>Что можно получить дополнительно:</em> {{ source.help }}</div>{% endif %}</td>
+          </tr>{% endfor %}{% for name in pending_sources %}<tr><td>{{ name }}</td><td><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> опрашивается…</td></tr>{% endfor %}</tbody>
         </table></div>
+        <details class="small mt-2"><summary>Почему «получены не все показатели»</summary>
+          <p class="mt-2 mb-1">Система показывает только то, что источник передал однозначно и что удалось сопоставить с этой организацией по ИНН (а при поиске по названию — ещё и по адресу). Если сведения неполны, спорны или источник не ответил за отведённое время, показатель не угадывается, а помечается как неизвестный, и «безопасный» статус не присваивается.</p>
+          <p class="mb-0">Причины: источник не публикует показатель (например, окончание исполнительных производств в ФССП); организация не сдавала отчётность (Прозрачный бизнес); нельзя отличить тёзку или чужую запись; перегруженный источник не ответил (на крупных ИНН это бывает чаще). Неполные места можно закрыть, повторив проверку позже или проверив первоисточник вручную: рекомендации указаны у каждого источника.</p></details>
         <p class="small text-muted mt-2 mb-0">Ссылка открывает первоисточник для ручной проверки. Отсутствие ответа не подтверждает отсутствие риска.</p>
       </div></div>
       {% if can_see_details %}
@@ -188,4 +195,5 @@
 {% block scripts %}
 <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script src="{% static 'js/risk_chart.js' %}"></script>
+{% if in_progress %}<script>setTimeout(function () { location.reload(); }, 4000);</script>{% endif %}
 {% endblock %}

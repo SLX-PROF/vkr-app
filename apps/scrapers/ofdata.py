@@ -55,7 +55,8 @@ class OfdataSource(BaseSource):
         if count > settings.OFDATA_DAILY_LIMIT:
             raise SourceUnavailable("Достигнут установленный суточный лимит бесплатного API")
         response = self.http("POST", API_URL + method, domain="api.ofdata.ru",
-                             data={"key": key, "inn": inn, **params}, timeout=min(OFDATA_TIMEOUT, remaining), retries=1)
+                             data={"key": key, "inn": inn, **params}, timeout=min(OFDATA_TIMEOUT, remaining), retries=1,
+                             retry_timeout=False)  # повтор только при обрыве соединения
         payload = response.json()
         if not isinstance(payload, dict) or not isinstance(payload.get("meta"), dict):
             raise SourceUnavailable("Поставщик вернул неожиданный формат данных")

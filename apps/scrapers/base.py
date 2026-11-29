@@ -117,13 +117,14 @@ class BaseSource:
         session = kwargs.pop("session", None)
         requester = session.request if session is not None else requests.request
         timeout = kwargs.pop("timeout", settings.SOURCE_TIMEOUT)
-        retries = kwargs.pop("retries", 0)  # повтор только при таймауте или обрыве соединения
+        retries = kwargs.pop("retries", 0)  # повтор при таймауте или обрыве соединения
+        retry_timeout = kwargs.pop("retry_timeout", True)  # False: перегруженный источник повторно не ждём
         for attempt in range(retries + 1):
             try:
                 response = requester(method, url, headers=headers, timeout=timeout, **kwargs)
                 break
-            except (requests.Timeout, requests.ConnectionError):
-                if attempt == retries:
+            except (requests.Timeout, requests.ConnectionError) as exc:
+                if attempt == retries or (isinstance(exc, requests.Timeout) and not retry_timeout):
                     raise
                 throttle(domain or self.domain)
         response.raise_for_status()
