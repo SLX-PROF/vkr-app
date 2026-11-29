@@ -1,6 +1,7 @@
 from collections import Counter
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
@@ -40,7 +41,7 @@ def check_contractor(request):
     """Быстрая проверка по ИНН или ОГРН с точным поиском идентификатора в ЕГРЮЛ."""
     query = request.POST.get("query", "").strip()
     profile = request.POST.get("profile", "configured")
-    if profile not in ("configured", "live", "demo"):
+    if profile not in ("configured", "live") + (("demo",) if settings.DEBUG else ()):
         messages.error(request, "Неизвестный режим проверки")
         return redirect("dashboard")
     modes = {c.key: "mock" if profile == "demo" else "web" for c in ALL_SOURCES} if profile != "configured" else None

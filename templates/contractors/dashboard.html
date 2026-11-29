@@ -17,8 +17,8 @@
         <label class="visually-hidden" for="profile">Режим проверки</label>
         <select class="form-select form-select-lg" id="profile" name="profile">
           <option value="live">Реальные источники</option>
-          <option value="demo">Демонстрация</option>
-        </select>
+{% if allow_demo %}          <option value="demo">Демонстрация (только разработка)</option>
+{% endif %}        </select>
       </div>
       <div class="col-md-3 d-grid"><button class="btn btn-primary btn-lg" type="submit">Проверить</button></div>
     </form>

@@ -87,9 +87,10 @@ LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/login/"
 
-# Режим каждого источника: mock | api | web (по умолчанию mock)
+# Режим каждого источника: web | api | mock. По умолчанию — реальные источники (web);
+# mock (синтетические фикстуры) включается явно: в dev/тестах или через SOURCE_MODE_<ИСТОЧНИК>=mock.
 SOURCE_MODES = {
-    name: os.environ.get(f"SOURCE_MODE_{name}", "mock")
+    name: os.environ.get(f"SOURCE_MODE_{name}", "web")
     for name in ("EGRUL", "TRANSPARENT", "DISQUALIFIED", "FSSP", "EFRSB", "KAD", "CBR")
 }
 
