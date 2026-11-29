@@ -84,7 +84,7 @@
           <thead><tr><th>Источник</th><th>Результат получения сведений</th></tr></thead>
           <tbody>{% for source in source_statuses %}<tr>
             <td><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.name }}</a>{% if source.mode == 'mock' %} (демо){% endif %}</td>
-            <td>{{ source.status }}{% if source.partial %} · получены не все показатели{% endif %}{% if source.error %}<div class="small text-muted">{{ source.error }}</div>{% endif %}</td>
+            <td>{{ source.status }}{% if source.partial %} · получены не все показатели{% endif %}{% if source.error %}<div class="small text-muted">{{ source.error }}</div>{% endif %}{% if source.notes %}<ul class="small text-muted mb-0 ps-3">{% for note in source.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}</td>
           </tr>{% endfor %}</tbody>
         </table></div>
         <p class="small text-muted mt-2 mb-0">Ссылка открывает первоисточник для ручной проверки. Отсутствие ответа не подтверждает отсутствие риска.</p>
