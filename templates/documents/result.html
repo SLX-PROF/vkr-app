@@ -2,13 +2,17 @@
 {% load ui %}
 {% block title %}Результат сверки{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">{{ document }}</h1>
+<div class="page-header"><div>
+<h1 class="h3">{{ document }}</h1>
+<p class="text-muted mb-0">ИНН {{ document.inn }}{% if verification.contractor.short_name %} · {{ verification.contractor.short_name }}{% endif %}
+  · подписант: {{ document.signer_name|default:"—" }}</p>
+</div></div>
 {% if document.file %}
 <p><a href="{% url 'documents:file' document.pk %}">Скачать исходный документ</a></p>
 <p class="small text-muted">Извлечение: {{ document.processing.method }}. Реквизиты подтверждены {{ document.processing.confirmed_at }}.
  SHA-256: <span class="text-break">{{ document.processing.sha256 }}</span></p>
 <p class="small text-muted">Извлечение текста и сверка реквизитов не устанавливают действительность электронной подписи.</p>
-<details class="card card-body mb-3"><summary>Проверка электронной подписи</summary>
+<details class="card card-body mb-3 form-card"><summary>Проверка электронной подписи</summary>
  <p class="mt-2">Соответствие подписи документу, доверие к сертификату и проверка отзыва показываются отдельно.</p>
  <form method="post" enctype="multipart/form-data" action="{% url 'documents:signature' document.pk %}">
   {% csrf_token %}{{ signature_form.as_p }}
@@ -31,15 +35,12 @@
  {% endfor %}
 </details>
 {% endif %}
-<p class="text-muted">ИНН {{ document.inn }}{% if verification.contractor.short_name %} · {{ verification.contractor.short_name }}{% endif %}
-  · подписант: {{ document.signer_name|default:"—" }}</p>
-
 {% if verification.verdict == "ok" %}
-  <div class="alert alert-success fs-5">✓ Соответствует проверенным реквизитам</div>
+  <div class="alert alert-success fs-5" role="status">✓ Соответствует проверенным реквизитам</div>
 {% elif verification.verdict == "warning" %}
   <div class="alert alert-warning fs-5">Требует внимания: есть предупреждения</div>
 {% else %}
-  <div class="alert alert-danger fs-5">Есть расхождения</div>
+  <div class="alert alert-danger fs-5" role="alert">Есть расхождения</div>
 {% endif %}
 
 <ul class="list-group mb-4">
@@ -50,7 +51,7 @@
     </li>
   {% endfor %}
 </ul>
-<a class="btn btn-outline-primary" href="{% url 'documents:verify' %}">Проверить другой документ</a>
+<a class="btn btn-primary" href="{% url 'documents:verify' %}">Проверить другой документ</a>
 {% if verification.contractor %}
   <a class="btn btn-link" href="{% url 'contractor_card' verification.contractor.pk %}">Карточка контрагента</a>
 {% endif %}
