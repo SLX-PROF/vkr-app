@@ -14,6 +14,7 @@ from .base import BaseSource, SourceUnavailable
 
 API_URL = "https://api.ofdata.ru/v2/"
 MAX_PAGES = 3
+OFDATA_TIMEOUT = 30  # секунд на запрос: список дел и исполнительных производств отдаётся медленно
 
 
 def amount(value):
@@ -54,7 +55,7 @@ class OfdataSource(BaseSource):
         if count > settings.OFDATA_DAILY_LIMIT:
             raise SourceUnavailable("Достигнут установленный суточный лимит бесплатного API")
         response = self.http("POST", API_URL + method, domain="api.ofdata.ru",
-                             data={"key": key, "inn": inn, **params}, timeout=min(15, remaining))
+                             data={"key": key, "inn": inn, **params}, timeout=min(OFDATA_TIMEOUT, remaining), retries=1)
         payload = response.json()
         if not isinstance(payload, dict) or not isinstance(payload.get("meta"), dict):
             raise SourceUnavailable("Поставщик вернул неожиданный формат данных")
@@ -70,11 +71,13 @@ class OfdataSource(BaseSource):
             raise SourceUnavailable("API не подтвердил точное совпадение ИНН")
         return payload
 
+    max_pages = MAX_PAGES
+
     def pages(self, method, inn, **params):
-        deadline = time.monotonic() + 40
+        deadline = time.monotonic() + 50
         records, company, total = [], {}, None
         complete = True
-        for page in range(1, MAX_PAGES + 1):
+        for page in range(1, self.max_pages + 1):
             payload = self.request_data(method, inn, deadline, page=page, limit=100, **params)
             company = payload.get("company") or payload.get("entrepreneur")
             if not isinstance(company, dict):
@@ -159,6 +162,7 @@ class KadSource(OfdataSource):
     name = "КАД Арбитр"
     key = "KAD"
     domain = "kad.arbitr.ru"
+    max_pages = 1  # первых 100 дел за год хватает для типового контрагента; остальное помечается как неполное
 
     def fetch_web(self, query):
         raise SourceUnavailable("Автоматический поиск КАД подключается через бесплатный API по ключу")

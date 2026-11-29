@@ -19,6 +19,7 @@ MIN_INTERVAL = 1.0  # не чаще одного запроса в секунд�
 
 _last_request = {}
 _lock = threading.Lock()
+_flight_locks = {}
 
 
 class SourceUnavailable(Exception):
@@ -62,18 +63,27 @@ class BaseSource:
         """query — ИНН. Режим берётся из настройки SOURCE_MODES[key]."""
         mode = self.mode
         cache_key = f"source:{self.key}:v{self.cache_version}:{mode}:{query}"
-        if mode != "mock":
+        if mode == "mock":
+            return self._fetch_uncached(query, mode, cache_key)
+        # Одновременные запросы к одному источнику по одному ИНН (например, ЕГРЮЛ из оркестратора
+        # и из реестра дисквалифицированных) выполняются один раз: второй ждёт и берёт кэш.
+        with _lock:
+            flight = _flight_locks.setdefault(cache_key, threading.Lock())
+        with flight:
             cached = cache.get(cache_key)
             if cached:
                 log.info("source=%s inn=%s mode=%s status=cache", self.name, query, mode)
                 return cached
+            return self._fetch_uncached(query, mode, cache_key)
+
+    def _fetch_uncached(self, query, mode, cache_key):
         start = time.monotonic()
         try:
             result = SourceResult(ok=True, data=getattr(self, f"fetch_{mode}")(query))
         except SourceUnavailable as exc:
             result = SourceResult(ok=False, error=str(exc), status="unavailable")
         except requests.Timeout:
-            error = f"Источник не ответил за {settings.SOURCE_TIMEOUT} с"
+            error = "Источник не ответил вовремя (перегружен или медленно отвечает); повторите проверку позже"
             result = SourceResult(ok=False, error=error, status="timeout")
         except requests.HTTPError as exc:
             restricted = exc.response is not None and exc.response.status_code in (401, 403, 410, 429)
@@ -107,6 +117,14 @@ class BaseSource:
         session = kwargs.pop("session", None)
         requester = session.request if session is not None else requests.request
         timeout = kwargs.pop("timeout", settings.SOURCE_TIMEOUT)
-        response = requester(method, url, headers=headers, timeout=timeout, **kwargs)
+        retries = kwargs.pop("retries", 0)  # повтор только при таймауте или обрыве соединения
+        for attempt in range(retries + 1):
+            try:
+                response = requester(method, url, headers=headers, timeout=timeout, **kwargs)
+                break
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt == retries:
+                    raise
+                throttle(domain or self.domain)
         response.raise_for_status()
         return response

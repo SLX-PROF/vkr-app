@@ -15,6 +15,7 @@ from apps.core.validators import is_valid_inn, is_valid_ogrn
 from apps.documents.models import DocumentVerification
 from apps.reports.observations import counterparty_requests, source_evidence, source_observations
 from apps.scrapers.egrul import EgrulSource
+from apps.scrapers.explain import missing_notes
 from apps.scrapers.sources import ALL_SOURCES
 
 from .models import CheckSession, Contractor
@@ -91,7 +92,8 @@ def contractor_card(request, pk):
         "counterparty_requests": counterparty_requests(latest.sources.all()) if latest and details else [],
         "source_statuses": [{"name": s.source_name, "status": s.get_status_display(),
                              "mode": s.mode, "partial": bool(s.data.get("unavailable_fields")),
-                             "error": s.error, "url": SOURCE_URLS.get(s.source_name, "")}
+                             "error": s.error, "notes": missing_notes(s.data),
+                             "url": SOURCE_URLS.get(s.source_name, "")}
                             for s in latest.sources.all()] if latest else [],
         "verifications": DocumentVerification.objects.filter(contractor=contractor)
         .select_related("document").order_by("-verified_at"),

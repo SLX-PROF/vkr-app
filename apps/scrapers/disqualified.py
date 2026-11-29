@@ -46,6 +46,15 @@ def normalize_registry(payload, inn, director_name, today=None):
     return result
 
 
+def individual_name(egrul, inn):
+    """У индивидуального предпринимателя (ИНН из 12 цифр) руководитель — он сам: ФИО берём из наименования."""
+    if len(inn) != 12:
+        return ""
+    name = re.sub(r"^\s*индивидуальный\s+предприниматель\s*", "", egrul.get("full_name") or "", flags=re.I)
+    name = re.sub(r"^\s*ип\s+", "", name, flags=re.I)
+    return name.strip() if len(name.split()) >= 2 else ""
+
+
 class DisqualifiedSource(BaseSource):
     name = "Дисквалифицированные лица"
     key = "DISQUALIFIED"
@@ -56,9 +65,13 @@ class DisqualifiedSource(BaseSource):
         if mode == "mock":
             raise SourceUnavailable("Для реестра нужны реальные сведения о руководителе из ЕГРЮЛ")
         registry = EgrulSource(mode=mode, source_modes=self.source_modes).fetch(query)
-        director = registry.data.get("director_name") if registry.ok else None
+        if not registry.ok:
+            raise SourceUnavailable(f"ЕГРЮЛ не вернул сведения о руководителе ({registry.error}); "
+                                    "реестр дисквалифицированных проверить не удалось")
+        director = registry.data.get("director_name") or individual_name(registry.data, query)
         if not director:
-            raise SourceUnavailable("Не удалось получить ФИО руководителя для проверки реестра")
+            raise SourceUnavailable("В ЕГРЮЛ не указан руководитель (ФИО), поэтому поиск в реестре "
+                                    "дисквалифицированных лиц невозможен")
         response = self.http("POST", "https://service.nalog.ru/disqualified-proc.json",
                              data={"query": director, "page": 1, "pageSize": 50})
         payload = response.json()
