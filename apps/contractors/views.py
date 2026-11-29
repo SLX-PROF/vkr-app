@@ -15,7 +15,7 @@ from apps.core.validators import is_valid_inn, is_valid_ogrn
 from apps.documents.models import DocumentVerification
 from apps.reports.observations import counterparty_requests, source_evidence, source_observations
 from apps.scrapers.egrul import EgrulSource
-from apps.scrapers.explain import missing_notes
+from apps.scrapers.explain import SOURCE_HELP, missing_notes
 from apps.scrapers.sources import ALL_SOURCES
 
 from .models import CheckSession, Contractor
@@ -62,10 +62,9 @@ def check_contractor(request):
         messages.error(request, "Введите корректный ИНН (10 или 12 цифр) или ОГРН (13 или 15 цифр).")
         return redirect("dashboard")
     try:
-        if modes:
-            run_check(inn, request.user, source_modes=modes)
-        else:
-            run_check(inn, request.user)
+        # С реальными источниками карточка открывается по быстрым, медленные дописываются в фоне.
+        defer = any(m != "mock" for m in (modes or settings.SOURCE_MODES).values())
+        run_check(inn, request.user, source_modes=modes, defer_slow=defer)
     except ValidationError as exc:  # на случай рассинхрона валидаторов
         messages.error(request, exc.messages[0])
         return redirect("dashboard")
@@ -84,6 +83,9 @@ def contractor_card(request, pk):
         "latest": latest,
         "check_history": list(reversed(checks)),
         "chart": [{"date": timezone.localtime(c.started_at).strftime("%d.%m.%Y"), "score": c.score} for c in checks],
+        "in_progress": bool(latest and latest.in_progress),
+        "pending_sources": [cls.name for cls in ALL_SOURCES if latest and latest.in_progress
+                            and not latest.sources.filter(source_name=cls.name).exists()],
         "missing_sources": [s.source_name for s in latest.sources.all()
                             if s.status != "success" or s.data.get("unavailable_fields")] if latest else [],
         "factors": factors,
@@ -93,6 +95,7 @@ def contractor_card(request, pk):
         "source_statuses": [{"name": s.source_name, "status": s.get_status_display(),
                              "mode": s.mode, "partial": bool(s.data.get("unavailable_fields")),
                              "error": s.error, "notes": missing_notes(s.data),
+                             "help": SOURCE_HELP.get(s.source_name, ""),
                              "url": SOURCE_URLS.get(s.source_name, "")}
                             for s in latest.sources.all()] if latest else [],
         "verifications": DocumentVerification.objects.filter(contractor=contractor)
