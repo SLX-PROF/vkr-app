@@ -51,7 +51,7 @@ def test_web_mode_without_director_is_unavailable(monkeypatch):
     monkeypatch.setattr("apps.scrapers.disqualified.EgrulSource.fetch",
                         lambda self, q: SourceResult(ok=False, error="нет", status="unavailable"))
     result = _source("web").fetch(INN)
-    assert not result.ok and "руководителя" in result.error
+    assert not result.ok and "руководителе" in result.error and "нет" in result.error
 
 
 class _Response:
