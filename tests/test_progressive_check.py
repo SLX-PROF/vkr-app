@@ -42,6 +42,7 @@ def test_finish_check_failure_still_completes_session(monkeypatch):
 
 def test_card_shows_progress_and_explanations(client, django_user_model, monkeypatch):
     from django.contrib.auth.models import Group
+
     from apps.core.roles import SECURITY
     monkeypatch.setattr(services, "_spawn", lambda func, *args: None)
     session = services.run_check(INN, defer_slow=True)

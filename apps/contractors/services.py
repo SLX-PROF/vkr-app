@@ -4,7 +4,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date
 
-from django.db import close_old_connections, transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from apps.core.validators import validate_inn
@@ -70,7 +70,13 @@ def update_contractor(inn: str, egrul: dict | None, bankrupt: bool) -> Contracto
 
 def _spawn(func, *args):
     """Запуск фоновой доработки проверки (в тестах подменяется синхронным вызовом)."""
-    threading.Thread(target=func, args=args, daemon=True).start()
+    def target():
+        try:
+            func(*args)
+        finally:
+            connection.close()  # соединение потока с БД не должно оставаться открытым
+
+    threading.Thread(target=target, daemon=True).start()
 
 
 def _score(results: dict):
@@ -152,8 +158,6 @@ def finish_check(session_id: int, inn: str, source_modes=None) -> None:
     except Exception:  # noqa: BLE001 — фоновый поток не должен оставлять сеанс «в процессе»
         log.exception("finish_check session=%s failed", session_id)
         CheckSession.objects.filter(pk=session_id).update(is_complete=True)
-    finally:
-        close_old_connections()
 
 
 class SourceResultView:
