@@ -55,8 +55,6 @@ def build_report(session, *, show_details: bool) -> bytes:
             story.append(p(f"{block['title']}: показано {len(block['rows'])} из {block['total']} записей", heading))
             for row in block["rows"]:
                 story.append(p(f"{row['title']}. {row['text']}"))
-        story.append(p("Индекс риска системы не является оценкой ЗСК. Категория ЗСК и банковские отказы "
-                       "764/639/550 в этом сеансе не установлены."))
         story.append(p("Выявленные факторы", heading))
         for factor in session.factors:
             story.append(p(f"+{factor['points']} — {factor['text']} (источник: {factor.get('source') or 'не указан'})"))

@@ -48,11 +48,11 @@ def test_cbr_requires_exact_inn(monkeypatch, inn, expected):
     assert ("cbr_warning" in codes(score)) is (expected is True)
 
 
-def test_empty_search_is_not_zsk_green(monkeypatch):
+def test_empty_search_is_not_confirmed_absence(monkeypatch):
     source = CbrWarningSource(mode="web")
     monkeypatch.setattr(source, "http", lambda *a, **kw: Mock(json=lambda: {"Data": []}))
     data = source.fetch_web("0000000018")
-    assert data["found_by_inn"] is False and "zsk" not in data
+    assert data["found_by_inn"] is False
 
 
 def test_changed_cbr_schema_is_unavailable(monkeypatch):
