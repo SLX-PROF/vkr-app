@@ -176,9 +176,10 @@ def test_kad_wrong_company_or_date_not_counted(monkeypatch, changes):
 
 def test_pagination_cap_does_not_report_partial_as_complete(monkeypatch):
     source = KadSource(mode="api")
-    setup_http(monkeypatch, source, *(answer([case(str(i))], pages=4, current=i, ЗапВсего=4) for i in range(1, 4)))
+    http = setup_http(monkeypatch, source, answer([case("1")], pages=4, current=1, ЗапВсего=4))
     data = source.fetch_api(INN)
-    assert data["cases_last_year"] is None and data["confirmed_cases_lower_bound"] == 3
+    assert data["cases_last_year"] is None and data["confirmed_cases_lower_bound"] == 1
+    assert http.call_count == 1  # КАД читает только первую страницу (100 дел)
 
 
 def test_cache_avoids_repeated_paid_or_limited_requests(monkeypatch):
