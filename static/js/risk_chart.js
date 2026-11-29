@@ -14,10 +14,10 @@
     data: {
       labels: labels,
       datasets: [
-        { label: "Risk Score", data: points.map(function (p) { return p.score; }), borderColor: "#0d6efd",
-          backgroundColor: "#0d6efd", tension: 0.25, pointRadius: 4 },
-        line(30, "#d39e00", "Граница «Рискованный» (30)"),
-        line(70, "#dc3545", "Граница «Опасный» (70)")
+        { label: "Risk Score", data: points.map(function (p) { return p.score; }), borderColor: "#3347b0",
+          backgroundColor: "#3347b0", tension: 0.25, pointRadius: 4 },
+        line(30, "#e0a100", "Граница «Рискованный» (30)"),
+        line(70, "#d6382d", "Граница «Опасный» (70)")
       ]
     },
     options: {

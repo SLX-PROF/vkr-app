@@ -3,38 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131c3a">
   <title>{% block title %}Проверка контрагентов{% endblock %} · Валдэкс</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'css/app.css' %}" rel="stylesheet">
 </head>
 <body>
-<nav class="navbar navbar-expand-md navbar-dark bg-dark">
-  <div class="container" style="max-width: 1000px">
-    <a class="navbar-brand" href="{% url 'dashboard' %}">Проверка контрагентов</a>
+<a class="skip-link" href="#content">Перейти к содержимому</a>
+<header class="topbar" id="topbar">
+  <div class="wrap">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg>
+      </span>
+      <span>Проверка контрагентов<small>ООО «Валдэкс»</small></span>
+    </a>
     {% if user.is_authenticated %}
-    <div class="navbar-nav me-auto">
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false">Меню</button>
+    <nav class="topnav" id="main-nav" aria-label="Основная навигация">
       {% if has_role_any %}
-        <a class="nav-link" href="{% url 'dashboard' %}">Главная</a>
-        <a class="nav-link" href="{% url 'documents:verify' %}">Проверка документа</a>
+        <a href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Главная</a>
+        <a href="{% url 'documents:verify' %}"{% if request.resolver_match.namespace == 'documents' %} aria-current="page"{% endif %}>Проверка документа</a>
       {% endif %}
-      {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}">Админка</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Админка</a>{% endif %}
+    </nav>
+    <div class="userbox">
+      <span class="avatar" aria-hidden="true">{{ user.get_username|slice:":1" }}</span>
+      <span class="username">{{ user.get_username }}</span>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-light" type="submit">Выйти</button>
+      </form>
     </div>
-    <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center gap-2">
-      {% csrf_token %}
-      <span class="navbar-text small">{{ user.get_username }}</span>
-      <button class="btn btn-sm btn-outline-light" type="submit">Выйти</button>
-    </form>
     {% endif %}
   </div>
-</nav>
-<main class="container py-4" style="max-width: 1000px">
-  <div class="alert alert-secondary small">Учебная версия. Демонстрационные записи помечены отдельно. Выводы зависят от полноты полученных сведений.</div>
+</header>
+<main class="page" id="content">
+  <div class="notice" role="note">
+    <span aria-hidden="true">ⓘ</span>
+    <span>Учебная версия. Демонстрационные записи помечены отдельно. Выводы зависят от полноты полученных сведений.</span>
+  </div>
   {% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
   {% endfor %}
   {% block content %}{% endblock %}
 </main>
+<footer class="footer">Система проверки контрагентов и первичной документации по данным открытых источников · ВКР, Финансовый университет</footer>
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
